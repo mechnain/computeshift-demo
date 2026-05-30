@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ComputeShift — Carbon-Aware Compute Demo</title>
+<style>
+  :root{
+    --bg:#151037; --panel:#1d1750; --panel-2:#241e5e; --line:#372f73;
+    --text:#ffffff; --muted:#c9c4f0; --accent:#5347d9; --accent-soft:#a99bff;
+    --low:#34d399; --mid:#e0a23a; --high:#f0556b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Poppins","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.5}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+  .site-header{background:linear-gradient(180deg,#1b1545,#151037);border-bottom:1px solid var(--line);padding:32px 0 24px;position:relative;overflow:hidden}
+  .site-header::after{content:"";position:absolute;top:-90px;right:-60px;width:260px;height:260px;border-radius:50%;background:var(--accent);opacity:.35;filter:blur(2px)}
+  .kicker{color:var(--accent-soft);font-size:.78rem;letter-spacing:1px;text-transform:uppercase;font-weight:600}
+  .site-header h1{margin:8px 0 6px;font-size:1.6rem;letter-spacing:.2px;font-weight:700;position:relative;z-index:1}
+  .subtitle{margin:0 0 12px;color:var(--muted);max-width:760px;position:relative;z-index:1}
+  .sim-note{display:inline-block;margin:0;font-size:.82rem;color:var(--accent-soft);
+    border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--panel);
+    padding:7px 13px;border-radius:6px;position:relative;z-index:1}
+  main{padding:26px 0 40px}
+
+  .block{border-top:1px solid var(--line);padding:22px 0}
+  .block:first-child{border-top:none}
+  .block h2{font-size:1.2rem;margin:0 0 10px;display:flex;align-items:center;gap:10px;font-weight:700}
+  .block h3{font-size:1rem;margin:0 0 12px;font-weight:600}
+  .step{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
+    border-radius:50%;background:var(--accent);color:#fff;font-size:.85rem;font-weight:700}
+  .lead{font-size:1.02rem;max-width:900px}
+  .muted{color:var(--muted)}
+  .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .pill{background:var(--panel-2);border:1px solid var(--line);color:var(--accent-soft);
+    padding:5px 12px;border-radius:14px;font-size:.82rem}
+
+  /* Sourced context strip */
+  .facts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:16px 0 8px}
+  .fact{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+  .fact .big{font-size:1.5rem;font-weight:700;color:#fff}
+  .fact .lbl{color:var(--muted);font-size:.82rem;margin-top:3px}
+  .fact .src{color:var(--accent-soft);font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;margin-top:6px}
+
+  /* Cards */
+  .cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin:16px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .card.accent{border-color:var(--accent);box-shadow:inset 0 0 0 1px rgba(83,71,217,.25)}
+  .card-label{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.6px}
+  .card-value{font-size:1.8rem;font-weight:700;margin-top:6px;transition:color .3s}
+  .card.accent .card-value{color:var(--accent-soft)}
+  .card .unit{font-size:.95rem;color:var(--muted);font-weight:400}
+  .card-sub{color:var(--muted);font-size:.78rem;margin-top:4px}
+
+  /* Controls */
+  .controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:6px 0 4px}
+  .btn{display:inline-block;padding:11px 20px;background:var(--accent);color:#fff;font-weight:700;
+    text-decoration:none;border-radius:7px;border:1px solid var(--accent);cursor:pointer;font-size:.95rem}
+  .btn:hover{background:#6153ff;border-color:#6153ff}
+  .btn.ghost{background:transparent;color:var(--accent-soft)}
+  .btn.ghost:hover{background:var(--panel)}
+  .state-flag{font-size:.85rem;color:var(--muted)}
+  .state-flag b{color:var(--accent-soft)}
+
+  /* Panels */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-bottom:0}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  .present-grid{display:grid;gap:16px;grid-template-columns:1fr 1fr;margin-top:14px}
+  @media (max-width:880px){.present-grid{grid-template-columns:1fr}}
+
+  /* Chart */
+  .chart{display:flex;align-items:flex-end;gap:4px;height:210px;padding-top:26px;position:relative}
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;position:relative}
+  .bar{width:100%;border-radius:3px 3px 0 0;min-height:4px;transition:opacity .15s}
+  .bar.low{background:var(--low)} .bar.mid{background:var(--mid)} .bar.high{background:var(--high)}
+  .bar:hover{opacity:.8}
+  .bar-hour{font-size:.6rem;color:var(--muted);margin-top:4px}
+  .dots{position:absolute;top:-22px;left:0;width:100%;display:flex;flex-direction:column-reverse;
+    align-items:center;gap:2px;pointer-events:none}
+  .dot{width:9px;height:9px;border-radius:50%;transition:transform .4s}
+  .dot.flex{background:var(--accent-soft);box-shadow:0 0 0 2px rgba(169,155,255,.25)}
+  .dot.lock{background:var(--high);box-shadow:0 0 0 2px rgba(240,85,107,.25)}
+  .legend{font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .swatch{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:10px;vertical-align:middle}
+  .swatch.low{background:var(--low)}.swatch.mid{background:var(--mid)}.swatch.high{background:var(--high)}
+  .swatch.dotf{background:var(--accent-soft);border-radius:50%}.swatch.dotl{background:var(--high);border-radius:50%}
+
+  /* Table */
+  .table-scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:.74rem;text-transform:uppercase;letter-spacing:.5px}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tbody tr:hover{background:var(--panel-2)}
+  .tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.74rem;font-weight:600}
+  .tag.shifted{background:rgba(52,211,153,.18);color:#6ee7b7;border:1px solid var(--low)}
+  .tag.locked{background:rgba(240,85,107,.18);color:#ff8d9e;border:1px solid var(--high)}
+  .tag.unchanged{background:rgba(201,196,240,.15);color:var(--muted);border:1px solid var(--line)}
+  .tag.pending{background:rgba(201,196,240,.10);color:var(--muted);border:1px dashed var(--line)}
+
+  .block.ask{background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:22px}
+  .close-line{color:var(--accent-soft);font-size:1.1rem;font-weight:700;margin-top:10px}
+  .site-footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-size:.82rem}
+  .site-footer a{color:var(--accent-soft);text-decoration:none}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <span class="kicker">DHCC 2026 · Problem 2 · Energy &amp; Critical Materials in Digital Tech</span>
+    <h1>ComputeShift — Carbon-Aware Compute Standard + Marketplace</h1>
+    <p class="subtitle">Measure better, schedule better, buy better — and prove it.</p>
+    <p class="sim-note">Live proof-of-concept — runs entirely in your browser, no server or internet. Context figures are sourced (IEA); the scheduling demo uses simulated data, clearly labelled.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 1. PROBLEM -->
+  <section class="block">
+    <h2><span class="step">1</span> The problem</h2>
+    <p class="lead">Compute — especially AI — is growing far faster than the systems used to
+      <em>measure, schedule, and verify</em> its impact. Most flexible jobs run with no regard for
+      <em>when</em> the grid is clean, <em>where</em> capacity sits idle, or <em>how much</em> carbon
+      and critical-mineral demand is embodied in the hardware.</p>
+
+    <div class="facts">
+      <div class="fact">
+        <div class="big">415 TWh</div>
+        <div class="lbl">data-centre electricity in 2024 (~1.5% of global)</div>
+        <div class="src">IEA · Energy and AI 2025</div>
+      </div>
+      <div class="fact">
+        <div class="big">~945 TWh</div>
+        <div class="lbl">projected by 2030 (~3% of world electricity) — AI the main driver</div>
+        <div class="src">IEA · Energy and AI 2025</div>
+      </div>
+      <div class="fact">
+        <div class="big">~12% / yr</div>
+        <div class="lbl">data-centre demand growth since 2017 (&gt;4× total electricity)</div>
+        <div class="src">IEA · Energy and AI 2025</div>
+      </div>
+      <div class="fact">
+        <div class="big">~5× lithium</div>
+        <div class="lbl">projected mineral-demand growth by 2040; rare earths +50%–7×; processing ~75–90% concentrated</div>
+        <div class="src">IEA · Critical Minerals</div>
+      </div>
+    </div>
+    <p class="muted" style="font-size:.85rem;margin-top:4px">Figures above are sourced (IEA, the two resources listed in the DHCC case booklet for Problem&nbsp;2). The interactive demo below uses simulated example data.</p>
+  </section>
+
+  <!-- 2. SOLUTION -->
+  <section class="block">
+    <h2><span class="step">2</span> The solution</h2>
+    <p class="lead">A <strong>Standard</strong> defines trusted, task-class metrics for energy, carbon,
+      utilization, and embodied emissions. A <strong>Marketplace</strong> uses those verified metrics to
+      route <em>flexible</em> workloads to cleaner, underused capacity — leaving real-time and
+      mission-critical jobs untouched.</p>
+    <div class="pills">
+      <span class="pill">Workload classification</span>
+      <span class="pill">Hourly carbon-aware scheduling</span>
+      <span class="pill">Flexible-compute marketplace</span>
+      <span class="pill">Procurement-grade reporting</span>
+      <span class="pill">Embodied-carbon &amp; lifecycle</span>
+    </div>
+  </section>
+
+  <!-- 3. LIVE DEMO -->
+  <section class="block">
+    <h2><span class="step">3</span> Working demo — the scheduling logic, live</h2>
+    <p class="muted">Simulated AI / blockchain / HPC jobs scheduled against a 24-hour grid carbon
+      profile. Press the button to run the optimizer: flexible jobs move to low-carbon hours; urgent
+      jobs stay locked.</p>
+
+    <div class="controls">
+      <button class="btn" id="toggleBtn">▶ Run carbon-aware optimization</button>
+      <button class="btn ghost" id="reportBtn">⬇ Download pitch report (.md)</button>
+      <span class="state-flag">Schedule: <b id="stateLabel">Baseline (original times)</b></span>
+    </div>
+
+    <div class="cards" id="cards"></div>
+
+    <div class="present-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>24-hour grid carbon intensity <span class="muted">(simulated, kgCO₂e/kWh)</span></h3>
+          <div class="legend">
+            <span class="swatch low"></span> low <span class="swatch mid"></span> mid <span class="swatch high"></span> high
+            <span class="swatch dotf"></span> flexible job <span class="swatch dotl"></span> locked job
+          </div>
+        </div>
+        <div class="chart" id="chart" role="img" aria-label="Hourly carbon intensity with job markers"></div>
+        <p class="muted" style="font-size:.78rem;margin:10px 0 0">Illustrative profile (0.21–0.52 kgCO₂e/kWh ≈ 210–520 gCO₂e/kWh) — a realistic range for a fossil-heavy grid such as Alberta's. The hourly <em>shape</em> is simulated, not measured.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Workloads</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Job</th><th class="num">kWh</th><th class="num">Orig</th><th class="num">Sched</th><th>Status</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. IMPACT -->
+  <section class="block">
+    <h2><span class="step">4</span> Impact</h2>
+    <p class="lead">The same logic at pilot scale: an <strong>illustrative</strong> 5 MW pool
+      (30% flexible, 3 h/day shifted, ~0.3 kgCO₂e/kWh peak-to-trough gap) avoids
+      <strong>≈ 490 tCO₂e/yr</strong> — plus higher utilization, fewer premature hardware purchases,
+      and less pressure on critical-mineral supply chains.
+      <span class="muted">Illustrative estimate (4,500 kWh/day shifted × 0.3 × 365); requires site-specific validation.</span></p>
+  </section>
+
+  <!-- 5. ASK -->
+  <section class="block ask">
+    <h2><span class="step">5</span> The ask</h2>
+    <p class="lead">Funding + partnerships for a <strong>12-month pilot</strong>: one university /
+      public compute pool, one flexible workload class, one independent validation.</p>
+    <p class="close-line">Measure better, schedule better, buy better — and prove it.</p>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap"><p>ComputeShift — Carbon-Aware Compute Standard + Marketplace · Runs offline in any browser.<br>
+  Demo scheduling data is simulated. Sourced context figures: IEA, <em>Energy and AI</em> (2025) and IEA, <em>The Role of Critical Minerals in Clean Energy Transitions</em> / <em>Global Critical Minerals Outlook 2025</em> — the two student resources listed for Problem 2 in the DHCC case booklet.</p></div>
+</footer>
+
+<script>
+/* ---------------- Data (simulated, identical to the Flask demo) ---------------- */
+const CARBON = [
+  {hour:0,ci:0.28},{hour:1,ci:0.26},{hour:2,ci:0.24},{hour:3,ci:0.23},{hour:4,ci:0.23},
+  {hour:5,ci:0.25},{hour:6,ci:0.30},{hour:7,ci:0.36},{hour:8,ci:0.40},{hour:9,ci:0.38},
+  {hour:10,ci:0.32},{hour:11,ci:0.27},{hour:12,ci:0.22},{hour:13,ci:0.21},{hour:14,ci:0.22},
+  {hour:15,ci:0.26},{hour:16,ci:0.34},{hour:17,ci:0.45},{hour:18,ci:0.52},{hour:19,ci:0.50},
+  {hour:20,ci:0.46},{hour:21,ci:0.40},{hour:22,ci:0.34},{hour:23,ci:0.30}
+];
+const WORKLOADS = [
+  {name:"LLM batch inference",type:"AI inference",energy:120,orig:18,earliest:10,latest:23,flexible:true},
+  {name:"Model evaluation run",type:"AI training/eval",energy:80,orig:19,earliest:0,latest:23,flexible:true},
+  {name:"HPC research job",type:"HPC",energy:200,orig:9,earliest:0,latest:12,flexible:true},
+  {name:"Blockchain mining batch",type:"Blockchain",energy:150,orig:20,earliest:0,latest:23,flexible:true},
+  {name:"Real-time AI chatbot request",type:"AI inference (real-time)",energy:30,orig:17,earliest:17,latest:17,flexible:false},
+  {name:"Emergency fraud detection inference",type:"AI inference (mission-critical)",energy:25,orig:18,earliest:18,latest:18,flexible:false},
+  {name:"Nightly data processing",type:"Batch analytics",energy:90,orig:22,earliest:0,latest:6,flexible:true},
+  {name:"Video generation batch",type:"AI generation",energy:140,orig:19,earliest:9,latest:23,flexible:true}
+];
+
+/* ---------------- Logic (ported from the Python scheduler) ---------------- */
+const intensity = Object.fromEntries(CARBON.map(r => [r.hour, r.ci]));
+const emissions = (e, ci) => e * ci;
+
+function bestHour(earliest, latest){
+  let best = earliest, bestVal = Infinity;
+  for(let h = earliest; h <= latest; h++){
+    if(h in intensity && intensity[h] < bestVal){ bestVal = intensity[h]; best = h; }
+  }
+  return best;
+}
+function schedule(){
+  return WORKLOADS.map(w => {
+    let optHour, status;
+    if(w.flexible){
+      optHour = bestHour(w.earliest, w.latest);
+      status = optHour !== w.orig ? "shifted" : "unchanged";
+    } else { optHour = w.orig; status = "locked"; }
+    const oi = intensity[w.orig], pi = intensity[optHour];
+    const base = emissions(w.energy, oi), opt = emissions(w.energy, pi);
+    return {...w, optHour, oi, pi, base:+base.toFixed(2), opt:+opt.toFixed(2),
+            avoided:+(base-opt).toFixed(2), status};
+  });
+}
+const RESULTS = schedule();
+function summarize(useOpt){
+  const base = RESULTS.reduce((s,w)=>s+w.base,0);
+  const opt  = RESULTS.reduce((s,w)=>s+(useOpt?w.opt:w.base),0);
+  const avoided = base - opt;
+  return {
+    baseline:+base.toFixed(2), optimized:+opt.toFixed(2), avoided:+avoided.toFixed(2),
+    pct: base>0 ? +(avoided/base*100).toFixed(1) : 0,
+    flexTotal: RESULTS.filter(w=>w.flexible).length,
+    shifted: useOpt ? RESULTS.filter(w=>w.status==="shifted").length : 0,
+    protected: RESULTS.filter(w=>!w.flexible).length
+  };
+}
+
+/* chart band + height — identical formula to app.py carbon_view() */
+const vals = CARBON.map(r=>r.ci), lo = Math.min(...vals), hi = Math.max(...vals), span = (hi-lo)||1;
+const CARBON_VIEW = CARBON.map(r => {
+  const height = 8 + Math.floor((r.ci-lo)/span*92);
+  let band = "mid";
+  if(r.ci <= lo + span*0.25) band = "low";
+  else if(r.ci >= lo + span*0.70) band = "high";
+  return {...r, height, band};
+});
+
+/* ---------------- Render ---------------- */
+let optimized = false;
+
+function renderCards(){
+  const s = summarize(optimized);
+  document.getElementById("cards").innerHTML = `
+    <div class="card"><div class="card-label">Baseline</div>
+      <div class="card-value">${s.baseline}<span class="unit"> kgCO₂e</span></div>
+      <div class="card-sub">original schedule</div></div>
+    <div class="card"><div class="card-label">${optimized?"Optimized":"Current"}</div>
+      <div class="card-value">${s.optimized}<span class="unit"> kgCO₂e</span></div>
+      <div class="card-sub">${optimized?"carbon-aware schedule":"= baseline (not optimized yet)"}</div></div>
+    <div class="card accent"><div class="card-label">Avoided</div>
+      <div class="card-value">${s.avoided}<span class="unit"> kgCO₂e</span></div>
+      <div class="card-sub">baseline − optimized</div></div>
+    <div class="card accent"><div class="card-label">Reduction</div>
+      <div class="card-value">${s.pct}<span class="unit"> %</span></div>
+      <div class="card-sub">in this simulation</div></div>
+    <div class="card"><div class="card-label">Flexible shifted</div>
+      <div class="card-value">${s.shifted}<span class="unit"> / ${s.flexTotal}</span></div>
+      <div class="card-sub">moved to clean hours</div></div>
+    <div class="card"><div class="card-label">Protected</div>
+      <div class="card-value">${s.protected}</div>
+      <div class="card-sub">urgent jobs untouched</div></div>`;
+}
+
+function renderChart(){
+  const byHour = {};
+  RESULTS.forEach(w => {
+    const h = optimized ? w.optHour : w.orig;
+    (byHour[h] = byHour[h] || []).push(w.flexible ? "flex" : "lock");
+  });
+  document.getElementById("chart").innerHTML = CARBON_VIEW.map(c => {
+    const dots = (byHour[c.hour]||[]).map(t=>`<span class="dot ${t}"></span>`).join("");
+    const hh = String(c.hour).padStart(2,"0");
+    return `<div class="bar-col" title="${hh}:00 — ${c.ci} kgCO₂e/kWh">
+      <div class="dots">${dots}</div>
+      <div class="bar ${c.band}" style="height:${c.height}%"></div>
+      <div class="bar-hour">${hh}</div></div>`;
+  }).join("");
+}
+
+function renderTable(){
+  document.getElementById("tbody").innerHTML = RESULTS.map(w => {
+    const hh = h => String(h).padStart(2,"0");
+    let tag;
+    if(!optimized) tag = `<span class="tag pending">pending</span>`;
+    else if(w.status==="shifted") tag = `<span class="tag shifted">shifted</span>`;
+    else if(w.status==="locked") tag = `<span class="tag locked">locked</span>`;
+    else tag = `<span class="tag unchanged">unchanged</span>`;
+    const sched = optimized ? hh(w.optHour) : hh(w.orig);
+    return `<tr><td>${w.name}</td><td class="num">${w.energy}</td>
+      <td class="num">${hh(w.orig)}</td><td class="num">${sched}</td><td>${tag}</td></tr>`;
+  }).join("");
+}
+
+function renderAll(){ renderCards(); renderChart(); renderTable();
+  document.getElementById("stateLabel").textContent =
+    optimized ? "Optimized (carbon-aware)" : "Baseline (original times)";
+  document.getElementById("toggleBtn").textContent =
+    optimized ? "↺ Reset to baseline" : "▶ Run carbon-aware optimization";
+}
+
+document.getElementById("toggleBtn").addEventListener("click", () => {
+  optimized = !optimized; renderAll();
+});
+
+/* Pitch report download (markdown) — generated client-side */
+document.getElementById("reportBtn").addEventListener("click", () => {
+  const s = summarize(true);
+  const shifted = RESULTS.filter(w=>w.status==="shifted");
+  const locked = RESULTS.filter(w=>w.status==="locked");
+  const hh = h => String(h).padStart(2,"0");
+  let md = `# Pilot Report: Carbon-Aware Compute Scheduling\n\n_Generated from simulated demo data._\n\n`;
+  md += `> This demo isn't the product. It is the scheduling and measurement logic a full Carbon-Aware Compute Standard + Marketplace would use, shown on simulated data.\n\n`;
+  md += `## Results\n- Baseline: **${s.baseline} kgCO₂e**\n- Optimized: **${s.optimized} kgCO₂e**\n- Avoided: **${s.avoided} kgCO₂e (${s.pct}% reduction)**\n- Flexible shifted: ${s.shifted}/${s.flexTotal}; non-flexible protected: ${s.protected}\n\n`;
+  md += `## What shifted\n| Job | Type | kWh | Original | Scheduled | Avoided (kgCO₂e) |\n|---|---|--:|--:|--:|--:|\n`;
+  shifted.forEach(w => md += `| ${w.name} | ${w.type} | ${w.energy} | ${hh(w.orig)}:00 | ${hh(w.optHour)}:00 | ${w.avoided} |\n`);
+  md += `\n## What stayed fixed\n`;
+  locked.forEach(w => md += `- **${w.name}** (${w.type}) — locked at ${hh(w.orig)}:00 (urgent / non-flexible)\n`);
+  md += `\n## Context (sourced)\n- Data-centre electricity ~415 TWh in 2024 (~1.5% of global), heading to ~945 TWh by 2030 (~3%) — IEA, Energy and AI (2025).\n- Critical-mineral demand surging: lithium ~5x by 2040, rare earths +50%-7x; processing ~75-90% concentrated — IEA, Critical Minerals.\n`;
+  md += `\n## Notes & limits\n- Scheduling data simulated for the demo; context figures sourced (IEA).\n- One job per hour; unlimited hourly capacity in this simulation.\n- Real pilots need verified energy measurement and real hourly grid-carbon data.\n`;
+  const blob = new Blob([md], {type:"text/markdown"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "computeshift_pilot_report.md";
+  a.click(); URL.revokeObjectURL(a.href);
+});
+
+renderAll();
+</script>
+</body>
+</html>
